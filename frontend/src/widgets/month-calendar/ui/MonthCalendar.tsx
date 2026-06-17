@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, Dot } from 'lucide-react';
+import { useState, type DragEvent } from 'react';
 import { addMonths, buildCalendarMonth, formatMonth, weekDays } from '../../../shared/lib/date';
 import { IconButton } from '../../../shared/ui/IconButton';
 
@@ -14,6 +15,7 @@ type MonthCalendarProps = {
   statsByDate: Record<string, DateStats>;
   onViewDateChange: (date: Date) => void;
   onSelectDate: (date: string) => void;
+  onTaskDrop: (date: string, taskId: string) => void;
 };
 
 export function MonthCalendar({
@@ -22,8 +24,40 @@ export function MonthCalendar({
   statsByDate,
   onViewDateChange,
   onSelectDate,
+  onTaskDrop,
 }: MonthCalendarProps) {
   const cells = buildCalendarMonth(viewDate);
+  const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+
+  function dragOverDay(event: DragEvent<HTMLButtonElement>, date: string) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+    setDragOverDate(date);
+  }
+
+  function leaveDay(event: DragEvent<HTMLButtonElement>, date: string) {
+    const nextTarget = event.relatedTarget;
+
+    if (nextTarget instanceof Node && event.currentTarget.contains(nextTarget)) {
+      return;
+    }
+
+    setDragOverDate((current) => (current === date ? null : current));
+  }
+
+  function dropOnDay(event: DragEvent<HTMLButtonElement>, date: string) {
+    event.preventDefault();
+
+    const taskId =
+      event.dataTransfer.getData('application/x-plan-task') ||
+      event.dataTransfer.getData('text/plain');
+
+    if (taskId) {
+      onTaskDrop(date, taskId);
+    }
+
+    setDragOverDate(null);
+  }
 
   return (
     <section className="calendar-panel" aria-label="Календарь месяца">
@@ -55,6 +89,7 @@ export function MonthCalendar({
                 cell.isCurrentMonth ? '' : 'is-muted',
                 cell.isWeekend ? 'is-weekend' : '',
                 cell.isToday ? 'is-today' : '',
+                cell.date === dragOverDate ? 'is-drag-over' : '',
                 cell.date === selectedDate ? 'is-selected' : '',
               ]
                 .filter(Boolean)
@@ -62,6 +97,9 @@ export function MonthCalendar({
               key={cell.date}
               type="button"
               onClick={() => onSelectDate(cell.date)}
+              onDragOver={(event) => dragOverDay(event, cell.date)}
+              onDragLeave={(event) => leaveDay(event, cell.date)}
+              onDrop={(event) => dropOnDay(event, cell.date)}
             >
               <span className="day-number">{cell.dayOfMonth}</span>
               <span className="day-indicators">

@@ -9,6 +9,8 @@ import { MonthCalendar } from '../../../widgets/month-calendar';
 export function PlannerPage() {
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
   const [viewDate, setViewDate] = useState(() => new Date());
+  const [isGeneralTasksCollapsed, setGeneralTasksCollapsed] = useState(false);
+  const [isDayPlannerCollapsed, setDayPlannerCollapsed] = useState(false);
   const planner = usePlanner();
   const selectedDay = planner.getDayPlan(selectedDate);
 
@@ -29,27 +31,42 @@ export function PlannerPage() {
   return (
     <main className="app-shell">
       <AppHeader plannedDays={totals.plannedDays} totalTasks={totals.totalTasks} />
-      <div className="planner-layout">
+      <div
+        className={[
+          'planner-layout',
+          isGeneralTasksCollapsed ? 'is-general-collapsed' : '',
+          isDayPlannerCollapsed ? 'is-day-collapsed' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         <MonthCalendar
           viewDate={viewDate}
           selectedDate={selectedDate}
           statsByDate={planner.statsByDate}
           onViewDateChange={setViewDate}
           onSelectDate={selectDate}
+          onTaskDrop={(date, taskId) => {
+            planner.moveInboxTaskToDay(date, taskId);
+            selectDate(date);
+          }}
         />
         <GeneralTasks
           tasks={planner.state.inboxTasks}
-          selectedDate={selectedDate}
           onAddTask={planner.addInboxTask}
-          onMoveToSelectedDay={(taskId) => planner.moveInboxTaskToDay(selectedDate, taskId)}
           onRemoveTask={planner.removeInboxTask}
+          isCollapsed={isGeneralTasksCollapsed}
+          onToggleCollapsed={() => setGeneralTasksCollapsed((value) => !value)}
         />
         <DayPlanner
           day={selectedDay}
           onAddTask={(draft) => planner.addTask(selectedDate, draft)}
           onToggleTask={(taskId) => planner.toggleTask(selectedDate, taskId)}
           onRemoveTask={(taskId) => planner.removeTask(selectedDate, taskId)}
+          onMoveTaskToInbox={(taskId) => planner.moveDayTaskToInbox(selectedDate, taskId)}
           onNoteChange={(value) => planner.updateDayNote(selectedDate, value)}
+          isCollapsed={isDayPlannerCollapsed}
+          onToggleCollapsed={() => setDayPlannerCollapsed((value) => !value)}
         />
       </div>
     </main>

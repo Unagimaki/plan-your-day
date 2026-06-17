@@ -1,4 +1,4 @@
-import { Check, Clock3, Trash2 } from 'lucide-react';
+import { Check, Clock3, CornerUpLeft, Trash2 } from 'lucide-react';
 import type { Task, TaskPriority } from '../../../entities/task';
 import { IconButton } from '../../../shared/ui/IconButton';
 
@@ -6,6 +6,7 @@ type TaskListProps = {
   tasks: Task[];
   onToggle: (taskId: string) => void;
   onRemove: (taskId: string) => void;
+  onMoveToInbox: (taskId: string) => void;
 };
 
 const priorityLabel: Record<TaskPriority, string> = {
@@ -14,7 +15,7 @@ const priorityLabel: Record<TaskPriority, string> = {
   high: 'Важный',
 };
 
-export function TaskList({ tasks, onToggle, onRemove }: TaskListProps) {
+export function TaskList({ tasks, onToggle, onRemove, onMoveToInbox }: TaskListProps) {
   if (tasks.length === 0) {
     return <div className="empty-state">На этот день пока нет дел.</div>;
   }
@@ -45,9 +46,14 @@ export function TaskList({ tasks, onToggle, onRemove }: TaskListProps) {
             <h3>{task.title}</h3>
             {task.note && <p>{task.note}</p>}
           </div>
-          <IconButton label="Удалить дело" onClick={() => onRemove(task.id)}>
-            <Trash2 size={18} />
-          </IconButton>
+          <div className="task-actions">
+            <IconButton label="Перенести в общий список" onClick={() => onMoveToInbox(task.id)}>
+              <CornerUpLeft size={16} />
+            </IconButton>
+            <IconButton label="Удалить дело" onClick={() => onRemove(task.id)}>
+              <Trash2 size={16} />
+            </IconButton>
+          </div>
         </article>
       ))}
     </div>

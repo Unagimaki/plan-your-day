@@ -117,6 +117,35 @@ export function usePlanner() {
     [],
   );
 
+  const moveDayTaskToInbox = useCallback((date: string, taskId: string) => {
+    setState((current) => {
+      const currentDay = current.days[date];
+      const task = currentDay?.tasks.find((item) => item.id === taskId);
+
+      if (!currentDay || !task) {
+        return current;
+      }
+
+      const movedTask = {
+        ...task,
+        completed: false,
+        updatedAt: new Date().toISOString(),
+      };
+
+      return {
+        ...current,
+        days: {
+          ...current.days,
+          [date]: {
+            ...currentDay,
+            tasks: currentDay.tasks.filter((item) => item.id !== taskId),
+          },
+        },
+        inboxTasks: [...current.inboxTasks, movedTask].sort(sortTasks),
+      };
+    });
+  }, []);
+
   const updateDayNote = useCallback(
     (date: string, note: string) => {
       upsertDay(date, (day) => ({
@@ -149,6 +178,7 @@ export function usePlanner() {
     addInboxTask,
     removeInboxTask,
     moveInboxTaskToDay,
+    moveDayTaskToInbox,
     updateDayNote,
     statsByDate,
   };
